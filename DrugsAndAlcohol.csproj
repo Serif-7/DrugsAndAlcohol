@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>DrugsAndAlcohol</AssemblyName>
+    <RootNamespace>DrugsAndAlcohol</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Compile-time references to the game. Match the version to the Meitou release you target. -->
+    <PackageReference Include="Meitou.References" Version="0.27.0" />
+  </ItemGroup>
+  <!--
+    Alternative without NuGet: reference your local install instead (Private="false" so they are not copied):
+    <Reference Include="C:\Games\Meitou\MeitouClient.dll" Private="false" />
+    <Reference Include="C:\Games\Meitou\Meitou.Simulation.dll" Private="false" />
+    <Reference Include="C:\Games\Meitou\Meitou.Data.dll" Private="false" />
+    <Reference Include="C:\Games\Meitou\Meitou.Core.dll" Private="false" />
+  -->
+</Project>

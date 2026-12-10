@@ -1,0 +1,8 @@
+{
+  "id": "drugs-and-alcohol",
+  "version": "1.0.0",
+  "apiVersion": 2,
+  "gameVersion": ">=0.27.0",
+  "assemblies": ["DrugsAndAlcohol.dll"],
+  "entry": "DrugsAndAlcohol.DrugsAndAlcoholMod"
+}
