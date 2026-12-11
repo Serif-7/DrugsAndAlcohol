@@ -25,8 +25,14 @@ public static class Drugs
     static StatusEffectTerm Mul(StatsEnumerated s, float factor) => new(ModifierTarget.Of(s), ModifierOp.Multiply, factor);
     static StatusEffectTerm Mul(BodyNumber n, float factor) => new(ModifierTarget.Of(n), ModifierOp.Multiply, factor);
 
-    public static readonly Drug Grog = new("Grog", 4, true, 10, 0.95f, "Skeletons can't drink",
-        new StatusEffect("dna.grog", "Tipsy (Grog)")
+    public static readonly Drug Grog = new(
+        "Grog",
+        4,
+        true,
+        10,
+        0.95f,
+        "Skeletons can't drink",
+        new StatusEffect("DrugsAndAlcohol.grog", "Tipsy (Grog)")
         {
             Description = "+2 attack, +4 martial arts, -2 defence, -4 dodge, harder to knock out. Slower and clumsier.",
             Tone = StatusEffectTone.Neutral,
@@ -41,8 +47,14 @@ public static class Drugs
             ],
         });
 
-    public static readonly Drug Sake = new("Sake", 6, true, 15, 0.9f, "Skeletons can't drink",
-        new StatusEffect("dna.sake", "Drunk (Sake)")
+    public static readonly Drug Sake = new(
+        "Sake",
+        6,
+        true,
+        15,
+        0.9f,
+        "Skeletons can't drink",
+        new StatusEffect("DrugsAndAlcohol.sake", "Drunk (Sake)")
         {
             Description = "+3 attack, +7 martial arts, -3 defence, -7 dodge. Slower and clumsier.",
             Tone = StatusEffectTone.Neutral,
@@ -56,8 +68,14 @@ public static class Drugs
             ],
         });
 
-    public static readonly Drug CactusRum = new("Cactus Rum", 8, true, 25, 0.8f, "Skeletons can't drink",
-        new StatusEffect("dna.rum", "Hammered (Rum)")
+    public static readonly Drug CactusRum = new(
+        "Cactus Rum",
+        8,
+        true,
+        25,
+        0.8f,
+        "Skeletons can't drink",
+        new StatusEffect("DrugsAndAlcohol.rum", "Hammered (Rum)")
         {
             Description = "+7 attack, +10 martial arts, -7 defence, -10 dodge. Much slower and clumsier.",
             Tone = StatusEffectTone.Neutral,
@@ -71,16 +89,43 @@ public static class Drugs
             ],
         });
 
-    // Hashish has no duration in the spec; 6 hours is a placeholder.
-    public static readonly Drug Hashish = new("Hashish", 6, false, 0, 1f, "Skeletons can't smoke hash",
-        new StatusEffect("dna.hash", "High (Hashish)")
+    public static readonly Drug Bloodrum = new(
+        "Bloodrum",
+        10,
+        true,
+        25,
+        0.8f,
+        "Skeletons can't drink",
+        new StatusEffect("DrugsAndAlcohol.bloodrum", "Hammered (Rum)")
         {
-            Description = "x1.3 science and science XP, x1.3 dodge, x0.7 martial arts. Hungrier.",
+            Description = "+10 attack, +15 martial arts, -20 defence, -15 dodge. x2 hunger.",
             Tone = StatusEffectTone.Neutral,
             Stacking = StatusEffectStacking.Refresh,
             Terms =
             [
-                Mul(BodyNumber.HungerRate, 1.5f),
+                Add(StatsEnumerated.MeleeAttack, 10), Add(StatsEnumerated.MeleeDefence, -7),
+                Add(StatsEnumerated.MartialArts, 10), Add(StatsEnumerated.Dodge, -10),
+                Mul(StatsEnumerated.Strength, 1.2f), Mul(StatsEnumerated.Toughness, 1.2f),
+                Mul(StatsEnumerated.Dexterity, 0.8f), Mul(StatsEnumerated.Perception, 0.8f),
+            ],
+        });
+
+    // Hashish has no duration in the spec; 6 hours is a placeholder.
+    public static readonly Drug Hashish = new(
+        "Hashish",
+        6,
+        false,
+        0,
+        1f,
+        "Skeletons can't smoke hash",
+        new StatusEffect("DrugsAndAlcohol.hash", "High (Hashish)")
+        {
+            Description = "x1.5 science, x1.3 dodge, x0.7 martial arts. Hungrier.",
+            Tone = StatusEffectTone.Neutral,
+            Stacking = StatusEffectStacking.Refresh,
+            Terms =
+            [
+                Mul(BodyNumber.HungerRate, 2f),
                 Mul(StatsEnumerated.Science, 1.3f),
                 Mul(StatsEnumerated.Dodge, 1.3f),
                 Mul(StatsEnumerated.MartialArts, 0.7f),
@@ -89,14 +134,14 @@ public static class Drugs
         });
 
     public static readonly Drug[] All = [Grog, Sake, CactusRum, Hashish];
-    public static readonly Drug[] Alcohol = [Grog, Sake, CactusRum];
+    public static readonly Drug[] Alcohol = [Grog, Sake, CactusRum, Bloodrum];
 
-    public const float HashScienceXp = 1.3f;
+    public const float HashScienceXp = 1.7f;
 
     // ---- Addiction (optional setting) ----
 
     /// <summary>While drunk and addicted: per stack, offsets the drink's penalties and adds to its bonuses.</summary>
-    public static readonly StatusEffect Tolerance = new("dna.tolerance", "Seasoned drinker")
+    public static readonly StatusEffect Tolerance = new("DrugsAndAlcohol.tolerance", "Seasoned drinker")
     {
         Description = "Used to the drink: fewer penalties, bigger bonuses. Stronger the deeper the addiction.",
         Tone = StatusEffectTone.Good,
@@ -112,7 +157,7 @@ public static class Drugs
     };
 
     /// <summary>While sober and addicted: per stack, a hard penalty. Multiplies compound per stack.</summary>
-    public static readonly StatusEffect Withdrawal = new("dna.withdrawal", "Alcohol withdrawal")
+    public static readonly StatusEffect Withdrawal = new("DrugsAndAlcohol.withdrawal", "Alcohol withdrawal")
     {
         Description = "Shaking and sick for want of a drink. Wears off with time, or drink to ease it.",
         Tone = StatusEffectTone.Bad,
