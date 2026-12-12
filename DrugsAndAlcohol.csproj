@@ -7,6 +7,10 @@
     <RootNamespace>DrugsAndAlcohol</RootNamespace>
   </PropertyGroup>
   <ItemGroup>
+    <!-- The tests are their own project. -->
+    <Compile Remove="DrugsAndAlcohol.Tests/**" />
+  </ItemGroup>
+  <ItemGroup>
     <!-- Compile-time references to the game. Match the version to the Meitou release you target. -->
     <PackageReference Include="Meitou.References" Version="0.27.0" />
   </ItemGroup>
