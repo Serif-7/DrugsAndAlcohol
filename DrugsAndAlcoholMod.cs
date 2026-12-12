@@ -4,8 +4,23 @@ using Meitou.Simulation;
 
 namespace DrugsAndAlcohol;
 
-public sealed class DrugsAndAlcoholMod : IMod
+public sealed class DrugsAndAlcoholMod : IMod, IModDataPhase
 {
+    DrugsSystem? _latest; // the system of the latest world, for the combat move source
+
+    /// <summary>Adds the clips' techniques and animation file (DrinkAnimations).</summary>
+    public void EditData(ModDataContext context)
+    {
+        foreach (var record in DrinkAnimations.Build()) context.Apply(record);
+    }
+
+    /// <summary>Links the clips to every race on the human skeletons, including races that mods below this one add.</summary>
+    public void EditLateData(ModDataContext context)
+    {
+        int linked = DrinkAnimations.LinkRaces(context);
+        context.Log($"drugs: animations linked to {linked} races on the human skeletons");
+    }
+
     public void Initialize(ModContext context)
     {
         var settings = new DrugsSettings();
@@ -15,7 +30,11 @@ public sealed class DrugsAndAlcoholMod : IMod
         context.AddStatusEffect(Drugs.Tolerance);
         context.AddStatusEffect(Drugs.Withdrawal);
 
-        context.AddSystem("drugs", _ => new DrugsSystem(settings), SystemAnchor.End);
+        context.AddSystem("drugs", _ => _latest = new DrugsSystem(settings), SystemAnchor.End);
+
+        // Drinking from the inventory plays the standing drink clip (DrinkAnimations).
+        var drink = DrinkAnimations.Find(context, DrinkAnimations.DrinkMove);
+        context.AddCombatMove((world, id, tick) => _latest?.DrinkMove(world, id, tick, drink));
 
         // Right-click in the player's own inventory only; storage containers never reach this handler,
         // which matches how vanilla consumables behave.

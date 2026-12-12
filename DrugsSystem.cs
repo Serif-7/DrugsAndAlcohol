@@ -1,4 +1,5 @@
 using Meitou.Data.Gameplay.Bodies;
+using Meitou.Data.Gameplay.Combat;
 using Meitou.Modding;
 using Meitou.Simulation;
 using Meitou.Simulation.Bodies;
@@ -19,6 +20,12 @@ public sealed class DrugsSystem : ITickSystem, IStateHashed, IModSaveData, IComb
     // Addiction state: dependence 0-100 per character, keyed by lasting id (CharacterId changes every load).
     readonly Dictionary<LastingId, float> _dependence = [];
     double _hourClock; // fraction of a game hour since the last addiction update
+
+    // Who is drinking, and the tick they started: the drink clip plays from it (DrinkMove). Not saved: a drink cut by a load just ends.
+    readonly SortedDictionary<CharacterId, long> _drinking = new(Comparer<CharacterId>.Create((a, b) => a.Slot != b.Slot ? a.Slot.CompareTo(b.Slot) : a.Generation.CompareTo(b.Generation)));
+
+    // Faster than this (world units a second, across the ground) counts as walking off, which ends the drink clip.
+    const float StillSpeed = 0.5f;
 
     public DrugsSystem(DrugsSettings settings) => _settings = settings;
 
@@ -46,6 +53,7 @@ public sealed class DrugsSystem : ITickSystem, IStateHashed, IModSaveData, IComb
         }
 
         drug.Effect.Apply(world, use.User, drug.Hours);
+        if (drug.IsAlcohol) _drinking[use.User] = world.Tick;
 
         if (drug.IsAlcohol && _settings.Addiction)
             Drank(world, use.User, drug);
@@ -72,6 +80,8 @@ public sealed class DrugsSystem : ITickSystem, IStateHashed, IModSaveData, IComb
 
     public void SlowWorld(World world)
     {
+        EndDrinks(world);
+
         _hourClock += world.TickSeconds / World.SecondsPerGameHour;
         if (_hourClock < 1) return;
         _hourClock -= 1;
@@ -107,6 +117,40 @@ public sealed class DrugsSystem : ITickSystem, IStateHashed, IModSaveData, IComb
             Drugs.Withdrawal.Remove(world, who);
             if (!drunk && tier > 0) Drugs.Withdrawal.Apply(world, who, WithdrawalRefreshHours, tier);
         }
+    }
+
+    // ---------------- Drink clip ----------------
+
+    /// <summary>
+    /// The drink clip for a character who drank in the last <see cref="DrinkAnimations.DrinkSeconds"/> and has stood still since (a mod
+    /// combat move source: runs in the animation's parallel step, so it only reads).
+    /// </summary>
+    public CombatMove? DrinkMove(World world, CharacterId id, long tick, CombatTechnique? drink)
+    {
+        if (drink is null || !_drinking.TryGetValue(id, out long since) || Moving(world, id)) return null;
+        return DrinkAnimations.DrinkProgress(tick - since, world.TickSeconds) is { } progress ? new CombatMove(drink, progress) : null;
+    }
+
+    /// <summary>Whether a character is drinking now (its clip still playing).</summary>
+    public bool Drinking(CharacterId id) => _drinking.ContainsKey(id);
+
+    // Serial, every tick: forget drinks that have played through, or whose drinker walked off, died or left.
+    void EndDrinks(World world)
+    {
+        if (_drinking.Count == 0) return;
+
+        foreach (var (id, since) in _drinking.ToArray())
+        {
+            bool done = DrinkAnimations.DrinkProgress(world.Tick - since, world.TickSeconds) is null;
+            if (done || !world.Characters.IsAlive(id) || Moving(world, id)) _drinking.Remove(id);
+        }
+    }
+
+    static bool Moving(World world, CharacterId id)
+    {
+        if (!world.Characters.IsAlive(id)) return true;
+        var v = world.Characters.Previous[id.Slot].Velocity;
+        return v.X * v.X + v.Z * v.Z > StillSpeed * StillSpeed;
     }
 
     // ---------------- Filters (run concurrently on any thread: read-only) ----------------
@@ -155,6 +199,14 @@ public sealed class DrugsSystem : ITickSystem, IStateHashed, IModSaveData, IComb
     public void Hash(ref StateHasher h)
     {
         h.Add(_hourClock);
+        h.Add(_drinking.Count);
+        foreach (var (id, since) in _drinking)
+        {
+            h.Add(id.Slot);
+            h.Add(id.Generation);
+            h.Add(since);
+        }
+
         h.Add(_dependence.Count);
         foreach (var (id, d) in _dependence.OrderBy(p => p.Key.Value))
         {
